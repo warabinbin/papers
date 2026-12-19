@@ -4,16 +4,23 @@ LLMの生成を速くする仕組みを中心に、論文と技術資料を整�
 
 ## Speculative Decoding: 読み始めの5本
 
-- **基礎** · [Fast Inference from Transformers via Speculative Decoding](https://proceedings.mlr.press/v202/leviathan23a.html)（ICML 2023）  
-  小さいモデルで候補を作り、大きいモデルでまとめて検証する原典。ターゲットの出力分布を保つ仕組みと、受理率・ドラフトのコストが加速に効く理由。
-- **ドラフト設計** · [EAGLE-3](https://arxiv.org/abs/2503.01840)（2025）  
-  複数層の特徴を使ってトークンを直接予測する。旧EAGLEとの違いや、ドラフト学習データを増やす意味を追うのに向いている。
-- **検証木** · [Sequoia](https://proceedings.neurips.cc/paper_files/paper/2024/hash/ea1f5f0878d43ff4fb8bf64ef4a2326c-Abstract.html)（NeurIPS 2024）  
-  候補を検証する木の形を動的計画法で選ぶ。候補を増やしたとき、受理トークン数の増加が検証コストに見合うかが読みどころ。
-- **長文とバッチ** · [MagicDec](https://arxiv.org/abs/2408.11049)（2024）  
-  入力長とバッチサイズによるボトルネックの変化を分析し、ドラフト側で疎なKVキャッシュを使う。低並行時の速度だけで手法を選ばないための一冊。
-- **ブロック並列** · [DFusion](https://arxiv.org/abs/2612.23699)（2026、プレプリント）  
-  ターゲットの複数の特徴を混ぜ、並列に生成する候補位置を区別する。DFlash2・DSparkなどへの適用を提案。結果は論文のSGLang・Qwen3-4Bでの評価条件とセットで読む。
+1. **原典** · [Fast Inference from Transformers via Speculative Decoding](https://proceedings.mlr.press/v202/leviathan23a.html)（ICML 2023）  
+   候補をまとめて検証し、ターゲットの出力分布を保つ仕組み。受理長とドラフト・検証のコストを分けて考える出発点。
+2. **MTP** · [DeepSeek-V3 Technical Report §2.2](https://arxiv.org/html/2412.19437v2#S2.SS2)（2024）  
+   学習時に組み込んだ複数トークン予測を、推論時のドラフトにも転用できる。MTPは学習の仕組みであり、それ自体が推論時の検証手順ではない。学習目的の背景は [Better & Faster Large Language Models via Multi-token Prediction](https://arxiv.org/abs/2404.19737)。
+3. **逐次ドラフト** · [EAGLE-3](https://arxiv.org/abs/2503.01840)（2025）  
+   ターゲットの複数層の特徴を使い、ドラフトモデルが候補トークンを逐次予測する。
+4. **ブロック並列ドラフト** · [DFlash](https://arxiv.org/abs/2602.06036)（2026）  
+   ドラフトをブロック単位で並列に生成する。EAGLE-3と比べて、候補を作るコストがどう変わるかを見る。
+5. **半自己回帰ドラフトと適応的な検証** · [DSpark](https://arxiv.org/abs/2607.05147)（2026）  
+   ドラフト側は軽い逐次処理でブロック内の依存を扱い、検証側は候補の確信度と負荷に応じて検証長を調整する。
+
+## 深掘り
+
+- **[DFlash2](https://docs.vllm.ai/projects/speculators/en/latest/user_guide/algorithms/dflash2/)**（実装資料）: DFlashを読んだあと、局所動的畳み込みと候補セレクタが並列ドラフトに何を加えるかを見る。
+- **[Sequoia](https://proceedings.neurips.cc/paper_files/paper/2024/hash/ea1f5f0878d43ff4fb8bf64ef4a2326c-Abstract.html)**（NeurIPS 2024）: 検証木の形を動的計画法で選ぶ。候補を増やす利得と検証コストの釣り合いが読みどころ。
+- **[MagicDec](https://arxiv.org/abs/2408.11049)**（2024）: 入力長やバッチサイズによるボトルネックの変化を分析し、ドラフト側に疎なKVキャッシュを使う。
+- **[DFusion](https://arxiv.org/abs/2612.23699)**（2026、プレプリント）: ターゲットの特徴の混ぜ方と候補位置の区別を工夫する。DFlash2・DSparkなどへの適用を提案。数値はSGLang・Qwen3-4Bの評価条件とセットで読む。
 
 ## 実測を見るとき
 
